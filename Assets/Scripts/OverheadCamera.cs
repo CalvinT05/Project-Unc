@@ -15,7 +15,7 @@ public class OverheadCamera : MonoBehaviour
 {
     [Header("Target")]
     [SerializeField] private Transform target;
-    [SerializeField] private Vector3 targetOffset = new Vector3(0f, 1f, 0f);
+    [SerializeField] private Vector3 targetOffset = new Vector3(0f, 0f, 0f);
 
     [Header("Angle and Distance")]
     [SerializeField] private float distance = 12f;
