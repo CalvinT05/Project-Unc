@@ -32,6 +32,8 @@ public class PlayerMovement : MonoBehaviour
     private Rigidbody rb;
     private Vector2 moveInput;
     private Vector3 currentVelocity { get{ return rb.linearVelocity; } }
+    private Vector3 lockedFacing = Vector3.forward;
+    private float facingLockUntil;
 
     private void Awake()
     {
@@ -48,6 +50,8 @@ public class PlayerMovement : MonoBehaviour
             staticFriction = 0f
         };
         capsule.material = slippery;
+
+        lockedFacing = transform.forward;
     }
 
     private void Update()
@@ -62,6 +66,17 @@ public class PlayerMovement : MonoBehaviour
             if (kb.sKey.isPressed) input.y -= 1f;
         }
         moveInput = Vector2.ClampMagnitude(input, 1f);
+    }
+
+    // Temporarily overrides mouse and movement facing
+    public void FaceDirection(Vector3 direction, float duration)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0f)
+            return;
+
+        lockedFacing = direction.normalized;
+        facingLockUntil = Time.time + duration;
     }
 
     private void FixedUpdate()
@@ -98,11 +113,20 @@ public class PlayerMovement : MonoBehaviour
             float speedMargin = baseSpeed * inputStrength - Vector3.Dot(finalHorizontal, dir);
             if (speedMargin > 0f)
                 finalHorizontal += dir * Mathf.Min(acceleration * dt, speedMargin);
-
-            // Turn slowly toward the direction of input
-            rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(dir), turnSpeed * dt));
         }
 
         rb.AddForce(finalHorizontal - initialHorizontal, ForceMode.VelocityChange);
+
+        Vector3 turnTarget = Vector3.zero;
+        if (Time.time < facingLockUntil)
+            turnTarget = lockedFacing;
+        else if (inputStrength > 0f)
+            turnTarget = moveDir / inputStrength;
+
+        if (turnTarget.sqrMagnitude > 0f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(turnTarget);
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRotation, turnSpeed * dt));
+        }
     }
 }
